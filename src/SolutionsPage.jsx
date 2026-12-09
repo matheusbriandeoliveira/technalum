@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import ScrollReveal from './ScrollReveal.jsx'
 import './App.css'
 import './SolutionsPage.css'
+import { useLocationHash, usePrefersReducedMotion, useViewportWidth } from './browserState.js'
 
 const solutionCatalog = [
   {
@@ -363,35 +364,10 @@ function CatalogFooter() {
 }
 
 export default function SolutionsPage() {
-  const [activeNav, setActiveNav] = useState(() =>
-    window.location.hash === '#contato' ? 'contato' : 'solucoes',
-  )
-
-  useEffect(() => {
-    const update = () => setActiveNav(window.location.hash === '#contato' ? 'contato' : 'solucoes')
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
-  const prefersReducedMotion = useReducedMotion()
+  const activeNav = useLocationHash() === '#contato' ? 'contato' : 'solucoes'
+  const prefersReducedMotion = usePrefersReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [isMobileMenu, setIsMobileMenu] = useState(() =>
-    window.matchMedia('(max-width: 600px)').matches,
-  )
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 600px)')
-    const updateMenuMode = () => {
-      setIsMobileMenu(mediaQuery.matches)
-      if (!mediaQuery.matches) {
-        setMenuOpen(false)
-      }
-    }
-
-    updateMenuMode()
-    mediaQuery.addEventListener('change', updateMenuMode)
-
-    return () => mediaQuery.removeEventListener('change', updateMenuMode)
-  }, [])
+  const isMobileMenu = useViewportWidth() <= 600
 
   useEffect(() => {
     if (!isMobileMenu || !menuOpen) {
@@ -441,10 +417,7 @@ export default function SolutionsPage() {
         <nav
           className={`primary-nav solution-header-nav${menuOpen ? ' is-open' : ''}`}
           id="catalog-navigation"
-          onClick={(event) => {
-            const link = event.target.closest('a')
-            if (link) setActiveNav(link.hash.slice(1) || 'solucoes')
-          }}
+
           aria-label="Navegação principal"
           aria-hidden={isMobileMenu && !menuOpen}
           inert={isMobileMenu && !menuOpen ? true : undefined}
@@ -565,24 +538,26 @@ export default function SolutionsPage() {
             />
           </div>
           <div className="contact-content">
-            <ScrollReveal as="h2" id="contact-title">
+            <ScrollReveal as="h2" id="contact-title" words triggerSelector=".contact-content">
               Seu projeto começa por aqui.
             </ScrollReveal>
-            <ScrollReveal as="p" delay={0.12}>
+            <ScrollReveal as="p" delay={0.7} words subtle triggerSelector=".contact-content">
               Uma solução específica, uma nova possibilidade ou orientação para
               escolher melhor. Nossa equipe está aqui para ajudar.
             </ScrollReveal>
-            <a
-              className="contact-cta"
-              href="https://wa.me/?text=Ol%C3%A1%2C%20gostaria%20de%20conversar%20sobre%20meu%20projeto."
-              target="_blank"
-              rel="noreferrer"
-            >
-              Conversar sobre meu projeto
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14m-7-7 7 7-7 7" />
-              </svg>
-            </a>
+            <ScrollReveal delay={1.1} className="contact-cta-reveal" triggerSelector=".contact-content">
+              <a
+                className="contact-cta"
+                href="https://wa.me/?text=Ol%C3%A1%2C%20gostaria%20de%20conversar%20sobre%20meu%20projeto."
+                target="_blank"
+                rel="noreferrer"
+              >
+                Conversar sobre meu projeto
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-7-7 7 7-7 7" />
+                </svg>
+              </a>
+            </ScrollReveal>
           </div>
         </section>
       </main>

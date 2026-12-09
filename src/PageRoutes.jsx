@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 
 const HomePage = lazy(() => import('./App.jsx'))
 const LegalPage = lazy(() =>
@@ -8,8 +8,12 @@ const LegalPage = lazy(() =>
 )
 const SolutionsPage = lazy(() => import('./SolutionsPage.jsx'))
 
-export default function PageRoutes() {
-  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
+export default function PageRoutes({ path }) {
+  const currentPath = (path || window.location.pathname).replace(/\/+$/, '') || '/'
+
+  useEffect(() => {
+    document.documentElement.classList.add('is-interactive')
+  }, [])
 
   return (
     <Suspense fallback={null}>
@@ -18,7 +22,7 @@ export default function PageRoutes() {
       ) : currentPath === '/solucoes.html' ? (
         <SolutionsPage />
       ) : (
-        <LegalPage />
+        <LegalPage path={currentPath} />
       )}
     </Suspense>
   )

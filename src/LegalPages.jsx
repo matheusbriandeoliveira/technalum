@@ -136,9 +136,8 @@ const pageLinks = [
   { href: '/politica-de-cookies.html', label: 'Política de Cookies' },
 ]
 
-const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
-
-export function LegalPage() {
+export function LegalPage({ path }) {
+  const currentPath = path || (typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/')
   const page = legalPages[currentPath]
 
   useEffect(() => {

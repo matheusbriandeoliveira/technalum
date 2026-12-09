@@ -44,6 +44,54 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+/* The generated HTML remains readable before hydration and without JavaScript. */
+html:not(.is-interactive) .scroll-reveal,
+html:not(.is-interactive) .blur-reveal-word,
+html:not(.is-interactive) .solution-card,
+html:not(.is-interactive) .catalog-gallery-image {
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+html:not(.is-interactive) .about-image img {
+  clip-path: none !important;
+}
+
+html:not(.is-interactive) .brand-logo {
+  width: min(500px, 80vw) !important;
+}
+
+html:not(.is-interactive) .brand-overlay {
+  transform: translateY(calc(50svh - 30px)) !important;
+}
+
+@media (max-width: 600px) {
+  html:not(.is-interactive) .primary-nav {
+    position: static;
+    width: auto;
+    height: 60px;
+    min-height: 0;
+    flex-direction: row;
+    gap: 12px;
+    padding: 0;
+    background: #061326;
+  }
+
+  html:not(.is-interactive) .primary-nav .nav-link {
+    flex: initial;
+    width: auto;
+    min-height: 0;
+    height: 60px;
+    font-size: 12px;
+  }
+
+  html:not(.is-interactive) .menu-toggle {
+    display: none;
+  }
+}
+
 .scroll-reveal {
   transition:
     opacity 1100ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--scroll-reveal-delay, 0s),
@@ -55,6 +103,8 @@ a:focus-visible {
   opacity: 0;
   filter: blur(6px);
   transform: translateY(20px);
+  transition-duration: 450ms;
+  transition-delay: 0s;
 }
 
 .scroll-reveal-visible {
@@ -69,7 +119,52 @@ a:focus-visible {
   }
 }
 
+.scroll-reveal.blur-reveal {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition: none;
+  --word-blur: 12px;
+  --word-offset: 8px;
+  --word-stagger: 85ms;
+}
+
+.blur-reveal.blur-reveal-subtle {
+  --word-blur: 6px;
+  --word-offset: 4px;
+  --word-stagger: 40ms;
+}
+
+.blur-reveal-word {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(var(--word-blur));
+  transform: translateY(var(--word-offset));
+  transition:
+    opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 450ms;
+  transition-delay: 0s;
+}
+
+.scroll-reveal-visible .blur-reveal-word {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+  transition-duration: 850ms;
+  transition-delay: calc(var(--scroll-reveal-delay, 0s) + var(--word-index) * var(--word-stagger));
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .blur-reveal .blur-reveal-word {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+
   html {
     scroll-behavior: auto;
   }

@@ -6,9 +6,21 @@ Site em React e Vite, com páginas de soluções e informações legais.
 
 - `npm install`: instala as dependências.
 - `npm run dev`: inicia o servidor de desenvolvimento.
-- `npm run build`: gera o site em `dist`.
+- `npm run build`: gera o site pré-renderizado em `dist`.
 - `npm run preview`: permite conferir o build localmente.
 - `npm run lint`: verifica o código com ESLint.
+- `npm run test:prerender`: após o build, verifica o HTML e os estilos das cinco páginas.
+
+## Pré-renderização
+
+O build gera primeiro os arquivos do navegador e um renderizador React temporário
+em `dist-ssr`. Em seguida, `scripts/prerender.mjs` escreve o conteúdo de cada rota
+no HTML de `dist`, incluindo seus estilos. Textos e links ficam disponíveis sem
+JavaScript; no navegador, o React hidrata esse HTML e ativa as interações.
+
+Publique somente o conteúdo de `dist`, como antes. A hospedagem continua estática
+e não precisa de um servidor Node.js. O comando `npm run dev` continua usando a
+renderização no navegador; use `npm run preview` para conferir a pré-renderização.
 
 ## Organização dos arquivos
 

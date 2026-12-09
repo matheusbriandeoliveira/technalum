@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
+  useAnimationControls,
   useInView,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import ScrollReveal from './ScrollReveal.jsx'
 import './App.css'
+import { useHydrated, useLocationHash, usePrefersReducedMotion, useViewportHeight, useViewportWidth } from './browserState.js'
 
 const spring = { type: 'spring', stiffness: 180, damping: 20, mass: 0.8 }
 const solutionCards = [
@@ -295,17 +296,54 @@ function PartnerBrandCarousel({ shouldReduceMotion }) {
   )
 }
 
-function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
-  const [isMobileReveal, setIsMobileReveal] = useState(() =>
-    window.matchMedia('(max-width: 700px)').matches,
-  )
+function SolutionCardReveal({ index, shouldReduceMotion, isMobileReveal, children, ...props }) {
+  const controls = useAnimationControls()
+  const isVisibleRef = useRef(false)
+  const offset = 32 + Math.min(index, 3) * 14
+  const hidden = { opacity: 0, filter: 'blur(6px)', y: offset }
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 700px)')
-    const update = () => setIsMobileReveal(mediaQuery.matches)
-    mediaQuery.addEventListener('change', update)
-    return () => mediaQuery.removeEventListener('change', update)
-  }, [])
+    if (shouldReduceMotion) {
+      controls.set({ opacity: 1, filter: 'blur(0px)', y: 0 })
+    }
+  }, [controls, shouldReduceMotion])
+
+  return (
+    <motion.button
+      {...props}
+      initial={shouldReduceMotion ? false : hidden}
+      animate={controls}
+      viewport={{
+        once: false,
+        amount: isMobileReveal ? 0 : 0.08,
+        margin: isMobileReveal ? '0px' : '-64px 0px',
+      }}
+      onViewportEnter={() => {
+        isVisibleRef.current = true
+        if (shouldReduceMotion) return
+        controls.set(hidden)
+        controls.start({
+          opacity: 1, filter: 'blur(0px)', y: 0,
+          transition: { duration: 1.8, delay: index * 0.18, ease: [0.45, 0, 0.15, 1] },
+        })
+      }}
+      onViewportLeave={async () => {
+        isVisibleRef.current = false
+        if (shouldReduceMotion) return
+        await controls.start({
+          opacity: 0, filter: 'blur(6px)', y: -offset,
+          transition: { duration: 0.9, ease: [0.45, 0, 0.15, 1] },
+        })
+        if (!isVisibleRef.current) controls.set(hidden)
+      }}
+    >
+      {children}
+    </motion.button>
+  )
+}
+
+function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
+  const isMobileReveal = useViewportWidth() <= 700
   const carouselRef = useRef(null)
   const dragStateRef = useRef(null)
   const dialogRef = useRef(null)
@@ -516,7 +554,10 @@ function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
             aria-label="Soluções TECHNALUM"
           >
             {solutionCards.map((card, index) => (
-              <motion.button
+              <SolutionCardReveal
+                index={index}
+                shouldReduceMotion={shouldReduceMotion}
+                isMobileReveal={isMobileReveal}
                 className="solution-card"
                 key={card.title}
                 type="button"
@@ -524,26 +565,6 @@ function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
                   dialogTriggerRef.current = event.currentTarget
                   setActiveCard(card)
                 }}
-                initial={
-                  shouldReduceMotion
-                    ? false
-                    : { opacity: 0, filter: 'blur(8px)', y: 18 }
-                }
-                whileInView={
-                  shouldReduceMotion
-                    ? undefined
-                    : { opacity: 1, filter: 'blur(0px)', y: 0 }
-                }
-                viewport={{
-                  once: true,
-                  amount: isMobileReveal ? 0 : 0.08,
-                  margin: isMobileReveal ? '0px' : '0px 0px -64px 0px',
-                }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 1.1, ease: [0.25, 0.1, 0.25, 1], delay: index * 0.12 }
-                }
                 aria-label={`Ver detalhes: ${card.title}`}
               >
                 <img
@@ -562,7 +583,7 @@ function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
                     Conheça a solução
                   </span>
                 </span>
-              </motion.button>
+              </SolutionCardReveal>
             ))}
           </div>
 
@@ -638,28 +659,30 @@ function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
           />
         </div>
         <div className="contact-content">
-          <ScrollReveal as="h2" id="contact-title">
+          <ScrollReveal as="h2" id="contact-title" words triggerSelector=".contact-content">
             Seu projeto começa por aqui.
           </ScrollReveal>
-          <ScrollReveal as="p" delay={0.12}>
+          <ScrollReveal as="p" delay={0.7} words subtle triggerSelector=".contact-content">
             Uma solução específica, uma nova possibilidade ou orientação para
             escolher melhor. Nossa equipe está aqui para ajudar.
           </ScrollReveal>
-          <a
-            className="contact-cta"
-            href="https://wa.me/?text=Ol%C3%A1%2C%20gostaria%20de%20conversar%20sobre%20meu%20projeto."
-            target="_blank"
-            rel="noreferrer"
-          >
-            Conversar sobre meu projeto
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h14m-7-7 7 7-7 7" />
-            </svg>
-          </a>
+          <ScrollReveal delay={1.1} className="contact-cta-reveal" triggerSelector=".contact-content">
+            <a
+              className="contact-cta"
+              href="https://wa.me/?text=Ol%C3%A1%2C%20gostaria%20de%20conversar%20sobre%20meu%20projeto."
+              target="_blank"
+              rel="noreferrer"
+            >
+              Conversar sobre meu projeto
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-7-7 7 7-7 7" />
+              </svg>
+            </a>
+          </ScrollReveal>
         </div>
       </section>
 
-      {createPortal(
+      {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {activeCard && (
             <motion.div
@@ -751,10 +774,44 @@ function SolutionsSection({ shouldReduceMotion, isReady, contactSectionRef }) {
   )
 }
 
+function HighlightIcon({ index }) {
+  return (
+    <svg
+      className="about-highlight-icon"
+      viewBox="0 0 40 40"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {index === 1 ? (
+        <>
+          <path d="M5 29v-5A15 15 0 0 1 16 9m8 0a15 15 0 0 1 11 15v5" />
+          <path d="M16 21V7h8v14M5 28c8 3 22 3 30 0l3 4c-9 5-27 5-36 0l3-4Z" />
+          <path d="M10 27v-5m20 5v-5" />
+        </>
+      ) : index === 2 ? (
+        <>
+          <path d="M3 35V20l8-6 6 6 8-6v21H3ZM29 35V9h6l2 26H25M30 9V3h4v6" />
+          <path d="M8 24h3v4H8Zm10 0h3v4h-3ZM8 35v-4h4v4m6 0v-4h3v4m9-18h4m-4 6h4m-4 6h5" />
+        </>
+      ) : (
+        <>
+          <path d="m3 12 17-9 17 9-17 9-17-9Z" />
+          <path d="m10 17-7 4 17 9 17-9-7-4M10 26l-7 4 17 9 17-9-7-4" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 function ExperienceCounter({ shouldReduceMotion }) {
   const counterRef = useRef(null)
   const isInView = useInView(counterRef, { once: true, amount: 0.6 })
-  const count = useMotionValue(0)
+  const count = useMotionValue(26)
   const springCount = useSpring(count, {
     stiffness: 55,
     damping: 16,
@@ -765,11 +822,13 @@ function ExperienceCounter({ shouldReduceMotion }) {
   useEffect(() => {
     if (shouldReduceMotion || isInView) {
       count.set(26)
+    } else {
+      count.set(0)
     }
   }, [count, isInView, shouldReduceMotion])
 
   return (
-    <h2 className="about-highlight-value" aria-label="26+">
+    <h2 className="about-highlight-value about-highlight-counter" aria-label="26+">
       {shouldReduceMotion ? (
         <span aria-hidden="true">26</span>
       ) : (
@@ -783,24 +842,20 @@ function ExperienceCounter({ shouldReduceMotion }) {
 }
 
 function App() {
-  const [activeNav, setActiveNav] = useState(() => window.location.hash.slice(1) || 'home')
-
-  useEffect(() => {
-    const update = () => setActiveNav(window.location.hash.slice(1) || 'home')
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
+  const locationHash = useLocationHash()
+  const activeNav = locationHash.slice(1) || 'home'
   const [menuOpen, setMenuOpen] = useState(false)
-  const [isMobileMenu, setIsMobileMenu] = useState(() =>
-    window.matchMedia('(max-width: 600px)').matches,
-  )
-  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
-  const [loaderState, setLoaderState] = useState('loading')
+  const viewportWidth = useViewportWidth()
+  const viewportHeight = useViewportHeight()
+  const isMobileMenu = viewportWidth <= 600
+  const hydrated = useHydrated()
+  const [loaderPhase, setLoaderState] = useState('loading')
+  const loaderState = hydrated ? loaderPhase : 'hidden'
   const heroVideoRef = useRef(null)
   const scrollOverlapRef = useRef(null)
   const aboutSectionRef = useRef(null)
   const contactSectionRef = useRef(null)
-  const shouldReduceMotion = useReducedMotion()
+  const shouldReduceMotion = usePrefersReducedMotion()
   const isHeroVisible = useInView(heroVideoRef, { amount: 0.1 })
   const animationTransition = shouldReduceMotion ? { duration: 0 } : spring
   const { scrollYProgress } = useScroll({
@@ -810,7 +865,7 @@ function App() {
   const { scrollY } = useScroll()
   const aboutLogoProgress = useTransform(
     scrollY,
-    (position) => Math.min(1, Math.max(0, position / (window.innerHeight * 0.65))),
+    (position) => Math.min(1, Math.max(0, position / (viewportHeight * 0.65))),
   )
   const smoothLogoProgress = useSpring(aboutLogoProgress, {
     stiffness: isMobileMenu ? 240 : 280,
@@ -831,7 +886,7 @@ function App() {
     [heroLogoWidth, headerLogoWidth],
   )
   const heroLogoY = useTransform(smoothLogoProgress, (progress) =>
-    (1 - Math.min(1, Math.max(0, progress))) * (window.innerHeight / 2 - 30),
+    (1 - Math.min(1, Math.max(0, progress))) * (viewportHeight / 2 - 30),
   )
   const heroParallaxY = useTransform(
     scrollYProgress,
@@ -886,27 +941,6 @@ function App() {
       document.removeEventListener('visibilitychange', syncPlayback)
     }
   }, [isHeroVisible, shouldReduceMotion])
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 600px)')
-    const updateMenuMode = () => {
-      setIsMobileMenu(mediaQuery.matches)
-      if (!mediaQuery.matches) {
-        setMenuOpen(false)
-      }
-    }
-
-    updateMenuMode()
-    mediaQuery.addEventListener('change', updateMenuMode)
-
-    return () => mediaQuery.removeEventListener('change', updateMenuMode)
-  }, [])
-
-  useEffect(() => {
-    const updateViewportWidth = () => setViewportWidth(window.innerWidth)
-    window.addEventListener('resize', updateViewportWidth)
-    return () => window.removeEventListener('resize', updateViewportWidth)
-  }, [])
 
   useEffect(() => {
     if (!isMobileMenu || !menuOpen) {
@@ -1056,7 +1090,7 @@ function App() {
           <motion.video
             ref={heroVideoRef}
             className="hero-video"
-            src="/videos/hero.mp4"
+            src={import.meta.env.HERO_VIDEO_URL}
             poster="/images/fundos/hero-noite.png"
             style={{ y: heroParallaxY, scale: heroParallaxScale }}
             autoPlay={!shouldReduceMotion && isHeroVisible}
@@ -1107,8 +1141,6 @@ function App() {
             target="_blank"
             rel="noreferrer"
             aria-label="WhatsApp"
-            whileHover={{ scale: 1.12, y: -2 }}
-            whileFocus={{ scale: 1.12, y: -2 }}
             transition={animationTransition}
           >
             <img className="social-icon" src="/images/icones/whatsapp.png" alt="" />
@@ -1119,8 +1151,6 @@ function App() {
             target="_blank"
             rel="noreferrer"
             aria-label="Instagram"
-            whileHover={{ scale: 1.12, y: -2 }}
-            whileFocus={{ scale: 1.12, y: -2 }}
             transition={animationTransition}
           >
             <img className="social-icon" src="/images/icones/instagram.png" alt="" />
@@ -1131,10 +1161,7 @@ function App() {
       <motion.nav
         className={`primary-nav${menuOpen ? ' is-open' : ''}`}
         id="primary-navigation"
-        onClick={(event) => {
-          const link = event.target.closest('a')
-          if (link) setActiveNav(link.hash.slice(1) || 'solucoes')
-        }}
+
         aria-label="Navegação principal"
         aria-hidden={
           loaderState !== 'hidden' || (isMobileMenu && !menuOpen)
@@ -1219,11 +1246,15 @@ function App() {
         aria-hidden={loaderState !== 'hidden'}
       >
         <div className="about-content">
+          <div className="about-intro-layout">
           <div className="about-intro">
             <ScrollReveal
               as="h1"
               className="about-title"
               id="about-title"
+              delay={0.1}
+              triggerSelector={viewportWidth > 900 ? '.about-intro-layout' : undefined}
+              words
             >
               Da engenharia à instalação, soluções em esquadrias e fachadas
               para projetos que exigem precisão.
@@ -1231,7 +1262,10 @@ function App() {
             <ScrollReveal
               as="p"
               className="about-description"
-              delay={0.12}
+              delay={0.4}
+              triggerSelector={viewportWidth > 900 ? '.about-intro-layout' : undefined}
+              words
+              subtle
             >
               Há 26 anos, desenvolvemos soluções em esquadrias e
               fachadas, reunindo engenharia própria, estrutura de fabricação e
@@ -1239,29 +1273,41 @@ function App() {
               e construtoras.
             </ScrollReveal>
           </div>
+          <ScrollReveal
+            className="about-image"
+            delay={0.18}
+            triggerSelector={viewportWidth > 900 ? '.about-intro-layout' : undefined}
+          >
+            <img
+              src="/images/carrossel/guarda-corpos.png"
+              alt="Guarda-corpos de vidro integrados à arquitetura residencial"
+              loading="lazy"
+              decoding="async"
+            />
+          </ScrollReveal>
+          </div>
 
           <ul className="about-highlights" aria-label="Diferenciais TECHNALUM">
             {companyHighlights.map((highlight, index) => (
-              <li className="about-highlight" key={highlight.value}>
+              <ScrollReveal
+                as="li"
+                className="about-highlight"
+                key={highlight.value}
+                delay={0.15 + index * 0.18}
+                triggerSelector={viewportWidth > 900 ? '.about-highlights' : undefined}
+              >
                 {highlight.value === '26+' ? (
                   <ExperienceCounter shouldReduceMotion={shouldReduceMotion} />
                 ) : (
-                  <ScrollReveal
-                    as="h2"
-                    className="about-highlight-value"
-                    delay={index * 0.1}
-                  >
+                  <h2 className="about-highlight-value">
+                    <HighlightIcon index={index} />
                     {highlight.value}
-                  </ScrollReveal>
+                  </h2>
                 )}
-                <ScrollReveal
-                  as="p"
-                  className="about-highlight-description"
-                  delay={index * 0.1 + 0.08}
-                >
+                <p className="about-highlight-description">
                   {highlight.description}
-                </ScrollReveal>
-              </li>
+                </p>
+              </ScrollReveal>
             ))}
           </ul>
         </div>
