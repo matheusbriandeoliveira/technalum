@@ -26,7 +26,8 @@ body,
 }
 
 html {
-  scroll-behavior: smooth;
+  /* Let auto-scroll extensions control each step without restarting a smooth scroll. */
+  scroll-behavior: auto;
 }
 
 body {
